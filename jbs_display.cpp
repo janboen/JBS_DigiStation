@@ -25,6 +25,11 @@ void digitalFillCarreraOccupied(bool occupiedCarrera1to6[6]);
 bool slotSelectBlinkActive();
 int8_t slotSelectPendingCarreraId();
 
+// Match jbs_nrf24_v1.0.h (display.cpp is a separate TU).
+#ifndef NRF_PAIR_CHANNEL
+#define NRF_PAIR_CHANNEL 100
+#endif
+
 // --- SSD1306 low-level -------------------------------------------------------
 
 static bool gConnected = false;
@@ -261,6 +266,7 @@ static bool gRacePainted = false;
 static char gLastLine1[22];
 static char gLastLine2[22];
 static char gLastPair[20];
+static char gLastChLine[12];
 
 static void copyTrunc(char* dst, size_t dstSize, const char* src) {
     if (dstSize == 0) {
@@ -291,21 +297,33 @@ static void paintTwoLines(const char* l1, const char* l2, uint8_t contrastPct) {
     ssdDrawText(0, 2, l2, false);
 }
 
-static void paintPairLine(const char* line) {
+static void paintSlotView(const char* line, uint8_t channel, uint8_t contrastPct) {
     if (!gConnected) {
         return;
     }
-    if (strcmp(gLastPair, line) == 0) {
+    char chLine[12];
+    snprintf(chLine, sizeof(chLine), "CH %u", (unsigned)channel);
+    const uint8_t wantContrast = (uint8_t)((uint16_t)contrastPct * 255u / 100u);
+    if (strcmp(gLastPair, line) == 0 && strcmp(gLastChLine, chLine) == 0 && gContrast == wantContrast) {
         return;
     }
     copyTrunc(gLastPair, sizeof(gLastPair), line);
+    copyTrunc(gLastChLine, sizeof(gLastChLine), chLine);
     gLastLine1[0] = '\0';
     gLastLine2[0] = '\0';
     ssdSleep(false);
-    ssdSetContrast(ACTIVE_BACKGROUND);
+    ssdSetContrast(contrastPct);
     ssdClear();
     // "* * * * * *" = 11 glyphs x 10 px = 110; center on 128
     ssdDrawText(9, 1, line, true);
+    // Small "CH nnn" on bottom page (8 px under 2x slot glyphs)
+    uint8_t chLen = 0;
+    while (chLine[chLen]) {
+        chLen++;
+    }
+    uint8_t chWidth = (uint8_t)(chLen * 6u);
+    uint8_t chX = (H_RESOLUTION > chWidth) ? (uint8_t)((H_RESOLUTION - chWidth) / 2u) : 0;
+    ssdDrawText(chX, 3, chLine, false);
 }
 
 static void buildBootLine2(char* out, size_t outSize) {
@@ -360,6 +378,7 @@ void displayBegin() {
     gLastLine1[0] = '\0';
     gLastLine2[0] = '\0';
     gLastPair[0] = '\0';
+    gLastChLine[0] = '\0';
 
     if (!ssdBegin()) {
         gConnected = false;
@@ -410,6 +429,7 @@ void displayService(uint32_t nowMs) {
         gLastLine1[0] = '\0';
         gLastLine2[0] = '\0';
         gLastPair[0] = '\0';
+        gLastChLine[0] = '\0';
     }
 
     const bool pairing = connectWindowActive() || carreraBusIsNrfPairingActive();
@@ -418,10 +438,11 @@ void displayService(uint32_t nowMs) {
             gMode = DISP_PAIR;
             gRacePainted = false;
             gLastPair[0] = '\0';
+            gLastChLine[0] = '\0';
         }
         char line[20];
         buildPairLine(line, sizeof(line));
-        paintPairLine(line);
+        paintSlotView(line, NRF_PAIR_CHANNEL, ACTIVE_BACKGROUND);
         return;
     }
 
@@ -434,8 +455,8 @@ void displayService(uint32_t nowMs) {
         char line[20];
         buildPairLine(line, sizeof(line));
         gLastPair[0] = '\0';
-        paintPairLine(line);
-        ssdSetContrast(DIMMED_BACKGROUND);
+        gLastChLine[0] = '\0';
+        paintSlotView(line, raceChannel, DIMMED_BACKGROUND);
         gRacePainted = true;
     }
 }

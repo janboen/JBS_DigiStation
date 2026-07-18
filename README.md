@@ -108,8 +108,8 @@ When `DISPLAY_PRESENT` is `1` **and** a display answers on I2C:
 | Phase | Content |
 |-------|---------|
 | Boot | Firmware stamp; `NRF ABSENT` / `NRF ERROR` or `CH nnn` + `CU` / `NO CU` |
-| Pairing | Slot line Carrera IDs 1–6 left to right: `*` = free, digit = occupied, **blinking digit** = selected free (after extra CONNECT) |
-| Race | Dimmed slot line, updated sparingly (no continuous I2C) |
+| Pairing | Slot line + `CH 100` (pair channel); blink digit = selected free |
+| Race | Dimmed slot line + `CH nnn` (race channel) |
 
 ### Carrera ID select (`SELECT_SLOT_ID`)
 
