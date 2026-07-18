@@ -22,6 +22,8 @@ bool connectWindowActive();
 bool carreraBusIsNrfPairingActive();
 bool carreraTowerSyncOk();
 void digitalFillCarreraOccupied(bool occupiedCarrera1to6[6]);
+bool slotSelectBlinkActive();
+int8_t slotSelectPendingCarreraId();
 
 // --- SSD1306 low-level -------------------------------------------------------
 
@@ -324,14 +326,23 @@ static void buildBootLine2(char* out, size_t outSize) {
 static void buildPairLine(char* out, size_t outSize) {
     bool occ[6];
     digitalFillCarreraOccupied(occ);
-    // Carrera IDs 1..6 left to right; * = free, digit = occupied
+    const bool blinkUi = slotSelectBlinkActive();
+    const int8_t sel = blinkUi ? slotSelectPendingCarreraId() : (int8_t)-1;
+    const bool blinkOn = blinkUi && (((millis() / 250UL) % 2UL) == 0UL);
+    // Carrera IDs 1..6 left to right; * = free, digit = occupied, blink digit = selected free
     char tmp[20];
     uint8_t n = 0;
     for (uint8_t c = 0; c < 6 && n + 2 < sizeof(tmp); c++) {
         if (c) {
             tmp[n++] = ' ';
         }
-        tmp[n++] = occ[c] ? (char)('1' + c) : '*';
+        if (occ[c]) {
+            tmp[n++] = (char)('1' + c);
+        } else if (sel == (int8_t)c) {
+            tmp[n++] = blinkOn ? (char)('1' + c) : ' ';
+        } else {
+            tmp[n++] = '*';
+        }
     }
     tmp[n] = '\0';
     copyTrunc(out, outSize, tmp);

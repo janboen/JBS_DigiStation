@@ -97,11 +97,13 @@ Same **CE/CSN** convention as the **handheld** (`handheld_config.h`: A2/A3).
 ### NRF Connect (D6)
 
 - Short press to GND: open pairing window (channel **100**).
+- While the window is open and `SELECT_SLOT_ID` + OLED are active: further short presses cycle free Carrera IDs **6→1** (blinking digit on display).
 - No long-press actions on Digi Station v2.
 
 ### Radio behaviour (production)
 
-- Up to **6** handhelds: 1st link → controller 5, 2nd → 4, … 6th → 0.
+- Up to **6** handhelds: default 1st link → controller 5 (Carrera **6**), 2nd → 4, … 6th → 0.
+- Optional ID select: see `SELECT_SLOT_ID` in `jbs_config.h` (requires display).
 - **30 s idle TX stop** per controller on CU (gas 0 + unchanged SW).
 - Without NRF module: firmware continues (CU / tick-test); Serial reports *NRF24 hardware not found!*
 
@@ -140,7 +142,7 @@ Nano D4 (Data TX)  ──► ISO1541 ──► CU RJ12 Data In
 
 ## Optional I2C OLED (0.91" 128×32 SSD1306)
 
-Compile flag `DISPLAY_PRESENT` in `jbs_config.h` (default true). Runtime I2C probe on `DISPLAY_I2C_ADDR` (0x3C).
+Compile flag `DISPLAY_PRESENT` in `jbs_config.h` (`1` = on, `0` = no-ops). Runtime I2C probe on `DISPLAY_I2C_ADDR` (0x3C). Both the status UI and `SELECT_SLOT_ID` need **`DISPLAY_PRESENT 1`** and a display that answers on the bus.
 
 | OLED | Nano |
 |------|------|
@@ -149,7 +151,7 @@ Compile flag `DISPLAY_PRESENT` in `jbs_config.h` (default true). Runtime I2C pro
 | SDA | **A4** |
 | SCL | **A5** |
 
-Info-only UI: boot splash, NRF ABSENT/ERROR, pairing slots `* * * * 5 6`, race once dimmed.
+Info-only UI: boot splash, NRF ABSENT/ERROR, pairing slots (`*` free, digit occupied, blinking digit = selected free), race once dimmed.
 
 ---
 

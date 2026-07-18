@@ -18,6 +18,7 @@ This project is a focused sibling of the fuller **JBS Base Station** (analogue +
 - Safe **NRF pairing** window (CU slot bursts suppressed; sync-ack only)
 - Per-controller **idle TX stop** (dongle-style) after prolonged zero throttle
 - Optional **0.91″ 128×32 I2C OLED** status display (boot / NRF fault / pairing slots / dimmed race view)
+- Optional **Carrera ID select** while pairing (`SELECT_SLOT_ID`): extra CONNECT presses cycle free IDs **6→1** on the OLED
 - USB Serial debug at **38400** baud
 
 ---
@@ -71,8 +72,16 @@ Serial monitor: **38400** baud.
 
 ### Useful config flags
 
-- `DISPLAY_PRESENT` — `1` = I2C OLED UI enabled (probes address `0x3C`)
-- `JBS_CFG_DEBUG_MODE` / `JBS_CFG_DEBUG_NRF` / `JBS_CFG_DEBUG_DIGITAL` — serial diagnostics (`jbs_debug_config.h`)
+In `jbs_config.h`:
+
+| Flag | Values | Effect |
+|------|--------|--------|
+| `DISPLAY_PRESENT` | `1` / `0` | `1` = compile OLED UI and probe I2C `0x3C`; `0` = display calls are no-ops |
+| `SELECT_SLOT_ID` | `true` / `false` | `true` = optional Carrera ID pick during pair (needs display connected); `false` = auto assign only |
+
+OLED UI and slot-select both require **`DISPLAY_PRESENT 1`** and a display that answers on I2C. Without hardware, the station keeps auto-assign behaviour.
+
+Also in `jbs_debug_config.h`: `JBS_CFG_DEBUG_MODE` / `JBS_CFG_DEBUG_NRF` / `JBS_CFG_DEBUG_DIGITAL` — serial diagnostics.
 
 ---
 
@@ -80,9 +89,11 @@ Serial monitor: **38400** baud.
 
 1. Power the station (USB for bench, or CU-isolated supply for track use).
 2. Connect the isolated RJ12/MMJ link to the CU (sync + data + supply as per your PCB).
-3. Short-press **CONNECT** on the station and put a Luger handheld into NRF connect mode (pair channel **100**).
-4. After ACK, race on the selected race channel (default preference **116**).
-5. Mode LED: solid = CU sync OK; blink = sync lost. NRF LED: solid = session; patterns for pairing / fault.
+3. Short-press **CONNECT** on the station (opens pair window; default first free Carrera ID, usually **6**).
+4. Optionally press **CONNECT** again while the window is open to **blink** and cycle free IDs **6→5→…→1** (OLED + `SELECT_SLOT_ID` only).
+5. Put a Luger handheld into NRF connect mode (pair channel **100**) — may pair immediately after step 3 without selecting.
+6. After ACK, race on the selected race channel (default preference **116**).
+7. Mode LED: solid = CU sync OK; blink = sync lost. NRF LED: solid = session; patterns for pairing / fault.
 
 Protocol details: **[NRF_PROTOCOL.md](NRF_PROTOCOL.md)**  
 Design overview: **[ARCHITECTURE.md](ARCHITECTURE.md)**  
@@ -92,13 +103,23 @@ CU TX timing: **[CARRERA_TX_DEVELOPER.md](CARRERA_TX_DEVELOPER.md)**
 
 ## OLED status (optional)
 
-When `DISPLAY_PRESENT` is `1` and a display answers on I2C:
+When `DISPLAY_PRESENT` is `1` **and** a display answers on I2C:
 
 | Phase | Content |
 |-------|---------|
 | Boot | Firmware stamp; `NRF ABSENT` / `NRF ERROR` or `CH nnn` + `CU` / `NO CU` |
-| Pairing | Large slot line, e.g. `* * * * 5 6` (Carrera IDs 1–6) |
+| Pairing | Slot line Carrera IDs 1–6 left to right: `*` = free, digit = occupied, **blinking digit** = selected free (after extra CONNECT) |
 | Race | Dimmed slot line, updated sparingly (no continuous I2C) |
+
+### Carrera ID select (`SELECT_SLOT_ID`)
+
+| Step | Station | Handheld |
+|------|---------|----------|
+| 1 | Short CONNECT → pair window; first free ID reserved (same as auto order) | Wait (or pair now for default) |
+| 2 | Further CONNECT → selected ID blinks; cycle free slots **6→1→6** | Wait |
+| 3 | — | CONNECT → assigned the currently selected Carrera ID |
+
+Requires OLED connected. Relink of an existing handheld does not enter slot select.
 
 ---
 

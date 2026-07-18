@@ -57,7 +57,7 @@ The architecture deliberately **separates** three concerns:
 |-------|-----------|------|
 | Handheld controller | NRF24 (pair ch 100, race ch 108–124) | Sends CONNECT handshake and 1-byte runtime frames |
 | Carrera CU | Sync IN (active-low ~75 ms frame), Data IN (Manchester) | Master frame clock; decodes controller bursts |
-| Operator | CONNECT button on station | Opens pairing window; does not affect CU sync path |
+| Operator | CONNECT button on station | Opens pairing window; with OLED + `SELECT_SLOT_ID`, further presses cycle free Carrera IDs |
 | USB serial | 38400 baud | Optional monitoring (production: typically unused) |
 
 ---
@@ -109,7 +109,8 @@ flowchart TB
 | NRF radio | `jbs_nrf24_v1.0.h` | Pairing handshake, runtime RX, slot timeouts, race channel |
 | CU sync | `jbs_carrera_sync.cpp` | F1 detection, pairing/ack-only bypass, sync loss → TX idle |
 | CU transmit | `jbs_carrera_bus.cpp` | 75 ms frame bitmap, Manchester bursts, Timer1 @ 25 µs |
-| Configuration | `jbs_config.h`, `jbs_helpers.*` | Pins, timeouts, shared NRF slot accessors |
+| Optional OLED | `jbs_display.*` | Boot / fault / pair slot line; blink for `SELECT_SLOT_ID` |
+| Configuration | `jbs_config.h`, `jbs_helpers.*` | Pins, timeouts, `DISPLAY_PRESENT`, `SELECT_SLOT_ID` |
 
 Slot positions and tick rate are fixed for Tower 2026.
 
@@ -146,7 +147,9 @@ Handheld                         Station                           CU
 
 ### 4.2 Controller assignment (production)
 
-On successful `CONNECT_ACK`, pipes receive a **stable controller id** for the session:
+On successful `CONNECT_ACK`, pipes receive a **stable controller id** for the session.
+
+**Default (auto):** first free in order R5 → R4 → … → R0:
 
 | Connect order | Controller id |
 |---------------|-----------|
@@ -156,6 +159,8 @@ On successful `CONNECT_ACK`, pipes receive a **stable controller id** for the se
 | 4th | R2 |
 | 5th | R1 |
 | 6th | R0 |
+
+**Optional (`SELECT_SLOT_ID` + connected OLED):** while the pair window is open, further short CONNECT presses on the station cycle the pending free Carrera ID **6→5→…→1→6** (display blink). The handheld may still `REQ` immediately after the first CONNECT and receives the default first free ID. Relink does not change assignment.
 
 Assignment is **per pipe while `connected`**, not per transient controller id alone. Reconnecting the same handheld keeps its controller if the session slot is preserved.
 
@@ -248,10 +253,11 @@ One radio ⇒ one listening channel at a time. Runtime **cannot** run while the 
 
 ```text
 Operator presses CONNECT on station  →  open window (ch 100, CU outputs nulled)
+  [optional] further CONNECT         →  blink / cycle free Carrera ID 6→1 (OLED + SELECT_SLOT_ID)
 Operator presses CONNECT on handheld  →  CONNECT_REQ
-Base  →  CONNECT_OFFER (nonce, raceCh, slot)
+Base  →  CONNECT_OFFER (nonce, raceCh, NRF pipe)
 Handheld  →  CONNECT_CONFIRM
-Base  →  CONNECT_ACK  →  switch to raceCh, assign controller, close window after addon wait
+Base  →  CONNECT_ACK  →  switch to raceCh, assign Carrera controller, close window after addon wait
 ```
 
 | Timing rule | Value |
@@ -259,6 +265,7 @@ Base  →  CONNECT_ACK  →  switch to raceCh, assign controller, close window a
 | Max wait for **first** handheld | 30 s |
 | After each successful link | +2 s for additional handheld |
 | Window closes | 2 s with no new link after last success |
+| Extra CONNECT while window open (slot select) | Resets the 30 s timer; cycles free ID |
 
 During the window: **all coupled outputs zeroed**, `carreraBusSetNrfPairingActive(true)` — CU sees sync-ack only. After close: normal slot TX resumes on the race channel.
 

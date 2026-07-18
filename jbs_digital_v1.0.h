@@ -16,6 +16,7 @@
 #include "jbs_carrera_bus.h"
 #include "jbs_carrera_sync.h"
 #include "jbs_nrf24_v1.0.h"
+#include "jbs_display.h"
 #include <string.h>
 
 extern bool hasActiveConnection;
@@ -47,6 +48,9 @@ static bool gSwShadow[6];
 static bool gControllerPaired[6];
 static bool gControllerLive[6];
 static uint8_t gControllerByPipe[6];
+/** Pending Carrera controller id (0..5) while SELECT_SLOT_ID pair UI is active; 0xFF = none. */
+static uint8_t gSlotSelectPending = 0xFF;
+static bool gSlotSelectBlink = false;
 
 enum ControllerDumpFlag : uint8_t {
     DUMP_OFF = 0,
@@ -172,6 +176,71 @@ static bool controllerIdAlreadyAssigned(uint8_t controllerId) {
     return false;
 }
 
+static int8_t digitalFirstFreeCarreraId() {
+    for (uint8_t i = 0; i < DIGITAL_CONTROLLER_ASSIGN_COUNT; i++) {
+        uint8_t candidate = DIGITAL_CONTROLLER_ASSIGN_ORDER[i];
+        if (!controllerIdAlreadyAssigned(candidate)) {
+            return (int8_t)candidate;
+        }
+    }
+    return -1;
+}
+
+bool slotSelectFeatureActive() {
+    return SELECT_SLOT_ID && displayIsConnected();
+}
+
+void slotSelectClear() {
+    gSlotSelectPending = 0xFF;
+    gSlotSelectBlink = false;
+}
+
+void slotSelectOnWindowOpened() {
+    if (!slotSelectFeatureActive()) {
+        slotSelectClear();
+        return;
+    }
+    int8_t id = digitalFirstFreeCarreraId();
+    gSlotSelectPending = (id >= 0) ? (uint8_t)id : 0xFF;
+    gSlotSelectBlink = false;
+}
+
+void slotSelectOnExtraPress() {
+    if (!slotSelectFeatureActive()) {
+        return;
+    }
+    if (gSlotSelectPending >= 6) {
+        int8_t id = digitalFirstFreeCarreraId();
+        gSlotSelectPending = (id >= 0) ? (uint8_t)id : 0xFF;
+    }
+    if (!gSlotSelectBlink) {
+        gSlotSelectBlink = (gSlotSelectPending < 6);
+        return;
+    }
+    if (gSlotSelectPending >= 6) {
+        return;
+    }
+    // Display order: 6 → 5 → … → 1 → 6 (internal ids 5 → 4 → … → 0 → 5)
+    for (uint8_t step = 1; step <= 6; step++) {
+        uint8_t cand = (uint8_t)((gSlotSelectPending + 6 - step) % 6);
+        if (!controllerIdAlreadyAssigned(cand)) {
+            gSlotSelectPending = cand;
+            return;
+        }
+    }
+}
+
+bool slotSelectBlinkActive() {
+    return slotSelectFeatureActive() && gSlotSelectBlink && gSlotSelectPending < 6;
+}
+
+int8_t slotSelectPendingCarreraId() {
+    if (!slotSelectFeatureActive() || gSlotSelectPending >= 6) {
+        return -1;
+    }
+    return (int8_t)gSlotSelectPending;
+}
+
 static void clearDigitalControllerAssignments() {
     for (uint8_t p = 0; p < MAX_NRF_SLOTS; p++) {
         gControllerByPipe[p] = 0xFF;
@@ -183,6 +252,7 @@ static void clearDigitalControllerAssignments() {
         gSwMinUntilMs[id] = 0;
         gLastRawSw[id] = false;
     }
+    slotSelectClear();
 }
 
 /** Fixed controller id per pipe while handset stays paired (after successful CONNECT_ACK). */
@@ -197,18 +267,33 @@ static void updateDigitalControllerAssignments() {
         }
         if (gControllerByPipe[pipe] != 0xFF) continue;
 
-        for (uint8_t i = 0; i < DIGITAL_CONTROLLER_ASSIGN_COUNT; i++) {
-            uint8_t candidate = DIGITAL_CONTROLLER_ASSIGN_ORDER[i];
-            if (!controllerIdAlreadyAssigned(candidate)) {
-                gControllerByPipe[pipe] = candidate;
-                if (DEBUG_DIGITAL) {
-                    Serial.print(F("DIG controller "));
-                    Serial.print(candidate);
-                    Serial.print(F(" <- NRF pipe "));
-                    Serial.println(pipe);
+        uint8_t assigned = 0xFF;
+        if (slotSelectFeatureActive() && gSlotSelectPending < 6 &&
+            !controllerIdAlreadyAssigned(gSlotSelectPending)) {
+            assigned = gSlotSelectPending;
+        } else {
+            for (uint8_t i = 0; i < DIGITAL_CONTROLLER_ASSIGN_COUNT; i++) {
+                uint8_t candidate = DIGITAL_CONTROLLER_ASSIGN_ORDER[i];
+                if (!controllerIdAlreadyAssigned(candidate)) {
+                    assigned = candidate;
+                    break;
                 }
-                break;
             }
+        }
+        if (assigned == 0xFF) {
+            continue;
+        }
+        gControllerByPipe[pipe] = assigned;
+        if (DEBUG_DIGITAL) {
+            Serial.print(F("DIG controller "));
+            Serial.print(assigned);
+            Serial.print(F(" <- NRF pipe "));
+            Serial.println(pipe);
+        }
+        if (slotSelectFeatureActive()) {
+            int8_t nextId = digitalFirstFreeCarreraId();
+            gSlotSelectPending = (nextId >= 0) ? (uint8_t)nextId : 0xFF;
+            gSlotSelectBlink = false;
         }
     }
 

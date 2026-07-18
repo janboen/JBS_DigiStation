@@ -16,6 +16,12 @@
 #include "jbs_state.h"
 #include "jbs_debug_config.h"
 
+// Slot select (defined in jbs_digital_v1.0.h; used while CONNECT window is open).
+bool slotSelectFeatureActive();
+void slotSelectOnWindowOpened();
+void slotSelectOnExtraPress();
+void slotSelectClear();
+
 // PIN_NRF_LED, PIN_NRF_CONNECT, PIN_CE, PIN_CSN: jbs_config.h
 
 #define NRF_PAIR_CHANNEL 100
@@ -407,6 +413,7 @@ static void nrfCloseConnectWindow(const __FlashStringHelper* reason) {
         switchToChannel(raceChannel);
     }
     carreraBusSetNrfPairingActive(false);
+    slotSelectClear();
     if (DEBUG_NRF && reason) {
         Serial.println(reason);
     }
@@ -446,11 +453,22 @@ void ensureConnectWindow() {
     if (!nrfConnect) return;
     nrfConnect = false;
     bool wasActive = connectWindowActive();
+
+    if (wasActive && slotSelectFeatureActive()) {
+        slotSelectOnExtraPress();
+        connectWindowStartMs = millis();
+        if (connectAddonWaitUntilMs != 0) {
+            connectAddonWaitUntilMs = 0;
+        }
+        return;
+    }
+
     nrfOpenConnectWindow(nrfHasActiveSession(), !wasActive,
         F("NRF connect window opened (pair ch 100, outputs=0)"));
     if (!wasActive) {
         triggerDiscoveryVisuals();
     }
+    slotSelectOnWindowOpened();
 }
 
 bool connectWindowActive() {

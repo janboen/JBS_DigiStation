@@ -51,4 +51,11 @@ constexpr uint8_t DIMMED_BACKGROUND = 25;
 constexpr uint16_t DISPLAY_BOOT_MS = 4000;
 constexpr uint8_t DISPLAY_I2C_ADDR = 0x3C;
 
+/**
+ * true: while pair window open, extra CONNECT presses cycle free Carrera IDs (blink on OLED).
+ * First free is still the default; handheld may REQ immediately. Requires a connected display.
+ * false: auto assign only (DIGITAL_CONTROLLER_ASSIGN_ORDER).
+ */
+#define SELECT_SLOT_ID true
+
 #endif
