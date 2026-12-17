@@ -11,7 +11,7 @@ The **JBS Digi Station** is a DIY wireless controller bridge for **Carrera Digit
 
 It complements the standard Carrera wired or handheld controllers with the **JBS "Luger" Controllers** (custom 2.4 GHz NRF24 handhelds) while presenting **standard Tower IR controller data** to the Carrera Control Unit (CU). This Digi Station does **not** drive analog lane PWM; it is **digital-only**: receive throttle and lane-change from up to six handhelds, map them to Carrera controller IDs R0–R5, and transmit Manchester bursts on the CU data line in lockstep with CU sync.
 
-**Hardware target:** Arduino Nano (ATmega328P), one NRF24L01+ radio, galvanic isolation (ISO1541) between MCU and CU sync/data lines.
+**Hardware target:** Arduino Nano (ATmega328P) or pin-compatible LGT8F328P at 16 MHz (Clock Divider 2), one NRF24L01+ radio, galvanic isolation (ISO1541) between MCU and CU sync/data lines. 32 MHz is not usable with the NRF24 on this board.
 
 The **JBS Digi Station** is a downscaled version of the **JBS Base Station** which supports analogue (wired and wireless) and digital mode (wireless only).
 Both **JBS Base Station** and **JBS Digi Station** work in conjunction with the **JBS "Luger" Controller**
@@ -110,7 +110,7 @@ flowchart TB
 | CU sync | `jbs_carrera_sync.cpp` | F1 detection, pairing/ack-only bypass, sync loss → TX idle |
 | CU transmit | `jbs_carrera_bus.cpp` | 75 ms frame bitmap, Manchester bursts, Timer1 @ 25 µs |
 | Optional OLED | `jbs_display.*` | Boot / fault / pair slot line; blink for `SELECT_SLOT_ID` |
-| Configuration | `jbs_config.h`, `jbs_helpers.*` | Pins, timeouts, `DISPLAY_PRESENT`, `SELECT_SLOT_ID` |
+| Configuration | `jbs_config.h`, `jbs_helpers.*` | Pins, timeouts, `SELECT_SLOT_ID` |
 
 Slot positions and tick rate are fixed for Tower 2026.
 

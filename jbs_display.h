@@ -3,7 +3,7 @@
 
 /*
  * Optional I2C status display (info only). Pins: PIN_DISPLAY_SDA/SCL in jbs_config.h (Nano A4/A5).
- * When DISPLAY_PRESENT is false, all calls are no-ops.
+ * Always compiled; boot probes I2C and enables UI only when a display answers.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -11,10 +11,10 @@
 #include <Arduino.h>
 #include "jbs_config.h"
 
-/** Call once after Serial/NRF/CU init. Probes I2C when DISPLAY_PRESENT. */
+/** Call once after Serial/NRF/CU init. Probes I2C on DISPLAY_I2C_ADDR. */
 void displayBegin();
 
-/** True if DISPLAY_PRESENT and a display answered on DISPLAY_I2C_ADDR. */
+/** True if a display answered on DISPLAY_I2C_ADDR at boot. */
 bool displayIsConnected();
 
 /**
@@ -23,7 +23,10 @@ bool displayIsConnected();
  */
 void displayService(uint32_t nowMs);
 
-/** Serial debug lines (honours DEBUG_MODE / DEBUG_DIGITAL). */
+/** Always print one boot line: Display present / absent. */
+void displayPrintPresence();
+
+/** Extra Serial debug lines (honours DEBUG_MODE / DEBUG_DIGITAL). */
 void displayPrintBootDebug();
 
 #endif

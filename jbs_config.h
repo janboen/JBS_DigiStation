@@ -37,9 +37,7 @@ constexpr uint16_t LONG_PRESS_MS = 2000;
 constexpr uint16_t IGNORE_DROPPED_NRF_CONNECTION_SEC = 60;
 
 // --- Optional I2C status display (SSD1306 0.91" 128x32 typical) ---
-/** 1: probe I2C and drive UI when present. 0: display code is no-ops (must be #define for #if). */
-#define DISPLAY_PRESENT 1
-/** Hardware I2C on ATmega328P Nano (Wire). */
+/** Always compiled; boot probes DISPLAY_I2C_ADDR and enables UI only if answered. Hardware I2C: A4/A5. */
 const uint8_t PIN_DISPLAY_SDA = A4;
 const uint8_t PIN_DISPLAY_SCL = A5;
 constexpr uint16_t H_RESOLUTION = 128;

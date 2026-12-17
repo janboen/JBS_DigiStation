@@ -2,7 +2,9 @@
 
 Carrera Digital only. Firmware: `jbs_digi_station_v2.0.ino` and modules in this folder.  
 Source constants: `jbs_config.h`.  
-System overview: `ARCHITECTURE.md`.
+System overview: `ARCHITECTURE.md`.  
+
+Pin-compatible **LGT8F328P** boards are supported at **16 MHz** (Clock Divider = 2); 32 MHz is not usable with the NRF24 on this board.
 
 ---
 
@@ -142,7 +144,7 @@ Nano D4 (Data TX)  ──► ISO1541 ──► CU RJ12 Data In
 
 ## Optional I2C OLED (0.91" 128×32 SSD1306)
 
-Compile flag `DISPLAY_PRESENT` in `jbs_config.h` (`1` = on, `0` = no-ops). Runtime I2C probe on `DISPLAY_I2C_ADDR` (0x3C). Both the status UI and `SELECT_SLOT_ID` need **`DISPLAY_PRESENT 1`** and a display that answers on the bus.
+Always included in firmware. Boot probes `DISPLAY_I2C_ADDR` (0x3C); UI and `SELECT_SLOT_ID` activate only if a display answers. Serial: `Display: present` / `Display: absent`.
 
 | OLED | Nano |
 |------|------|
@@ -151,7 +153,7 @@ Compile flag `DISPLAY_PRESENT` in `jbs_config.h` (`1` = on, `0` = no-ops). Runti
 | SDA | **A4** |
 | SCL | **A5** |
 
-Info-only UI: boot splash, NRF ABSENT/ERROR, pairing slots (`*` free, digit occupied, blinking digit = selected free), race once dimmed.
+Info-only UI: boot splash, NRF ABSENT/ERROR, pairing slots (`*` free, digit occupied, blinking digit = selected free), race once dimmed, channel line under slots.
 
 ---
 

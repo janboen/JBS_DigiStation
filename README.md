@@ -27,7 +27,7 @@ This project is a focused sibling of the fuller **JBS Base Station** (analogue +
 
 | Part | Role |
 |------|------|
-| Arduino **Nano** (ATmega328P) | MCU |
+| Arduino **Nano** (ATmega328P) or **LGT8F328P** | MCU (LGT8F328P: Clock Divider 2 / 16 MHz) |
 | **NRF24L01+** (+ 3.3 V adapter) | Wireless to handhelds |
 | **ISO154x** (e.g. ISO1540/1541) | Isolated CU sync + data |
 | Isolated DC-DC (e.g. **B0505S**) + boost from CU | Nano supply when not on USB |
@@ -56,7 +56,7 @@ Full wiring: **[PINOUT.md](PINOUT.md)**
 | Item | Detail |
 |------|--------|
 | Sketch | `jbs_digi_station_v2.0.ino` |
-| Board | Arduino Nano (ATmega328P) |
+| Board | Arduino Nano (ATmega328P) or LGT8F328P @ 16 MHz |
 | Library | [RF24](https://github.com/nRF24/RF24) (NRF24) |
 | Config | `jbs_config.h`, `jbs_debug_config.h` |
 | Version stamp | `jbs_version.h` |
@@ -65,7 +65,8 @@ Full wiring: **[PINOUT.md](PINOUT.md)**
 
 1. Open the folder in Arduino IDE or CLI.
 2. Install **RF24**.
-3. Select **Arduino Nano**, matching processor (ATmega328P).
+3. Select **Arduino Nano** (ATmega328P), or **LGT8F328P** with **Clock Divider = 2 (16 MHz)** —
+   32 MHz is not usable with the NRF24 on this board.
 4. Upload `jbs_digi_station_v2.0.ino`.
 
 Serial monitor: **38400** baud.
@@ -76,12 +77,9 @@ In `jbs_config.h`:
 
 | Flag | Values | Effect |
 |------|--------|--------|
-| `DISPLAY_PRESENT` | `1` / `0` | `1` = compile OLED UI and probe I2C `0x3C`; `0` = display calls are no-ops |
-| `SELECT_SLOT_ID` | `true` / `false` | `true` = optional Carrera ID pick during pair (needs display connected); `false` = auto assign only |
+| `SELECT_SLOT_ID` | `true` / `false` | `true` = optional Carrera ID pick during pair (only if OLED answers at boot); `false` = auto assign only |
 
-OLED UI and slot-select both require **`DISPLAY_PRESENT 1`** and a display that answers on I2C. Without hardware, the station keeps auto-assign behaviour.
-
-Also in `jbs_debug_config.h`: `JBS_CFG_DEBUG_MODE` / `JBS_CFG_DEBUG_NRF` / `JBS_CFG_DEBUG_DIGITAL` — serial diagnostics.
+Boot always I2C-probes the OLED and prints `Display: present` or `Display: absent`. UI and slot-select follow that probe; one firmware works with or without the display. Also in `jbs_debug_config.h`: `JBS_CFG_DEBUG_MODE` / `JBS_CFG_DEBUG_NRF` / `JBS_CFG_DEBUG_DIGITAL` — serial diagnostics.
 
 ---
 
@@ -103,7 +101,7 @@ CU TX timing: **[CARRERA_TX_DEVELOPER.md](CARRERA_TX_DEVELOPER.md)**
 
 ## OLED status (optional)
 
-When `DISPLAY_PRESENT` is `1` **and** a display answers on I2C:
+When a display answers on I2C at boot:
 
 | Phase | Content |
 |-------|---------|
@@ -132,6 +130,7 @@ Requires OLED connected. Relink of an existing handheld does not enter slot sele
 | `jbs_digital_v1.0.h` | NRF → Carrera mapping, CU drive |
 | `jbs_carrera_bus.*` / `jbs_carrera_sync.*` | Manchester TX + sync |
 | `jbs_display.*` | Optional OLED UI |
+| `jbs_helpers.*` / `jbs_state.h` | Debug helpers and shared state |
 | `jbs_config.h` | Pins and display constants |
 
 ---

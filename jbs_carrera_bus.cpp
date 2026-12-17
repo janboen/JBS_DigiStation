@@ -19,7 +19,11 @@
 #include <avr/interrupt.h>
 #include <string.h>
 
-static const uint16_t OCR1A_FOR_TICK = 49;
+// Dynamic OCR1A based on clock speed (F_CPU) and prescaler 8
+// At 16 MHz: (16000000 * 25us / 8000000) - 1 = 50 - 1 = 49
+// At 32 MHz: (32000000 * 25us / 8000000) - 1 = 100 - 1 = 99
+static const uint16_t OCR1A_FOR_TICK = (uint16_t)((F_CPU / 1000000UL) * 25UL / 8UL - 1UL);
+// static const uint16_t OCR1A_FOR_TICK = 49; // Static for 16 MHz boards
 static const uint16_t SYNC_ACK_US = 200;
 static const uint8_t PREAMBLE_LOW_TICKS = 20;
 static const uint8_t PREAMBLE_HIGH_TICKS = 30;

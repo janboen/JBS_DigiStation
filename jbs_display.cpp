@@ -8,8 +8,6 @@
 #include "jbs_debug_config.h"
 #include "jbs_version.h"
 
-#if DISPLAY_PRESENT
-
 #include <Wire.h>
 #include <string.h>
 
@@ -293,8 +291,10 @@ static void paintTwoLines(const char* l1, const char* l2, uint8_t contrastPct) {
     ssdSleep(false);
     ssdSetContrast(contrastPct);
     ssdClear();
-    ssdDrawText(0, 0, l1, false);
-    ssdDrawText(0, 2, l2, false);
+    // Start on page 1 (row 8) like the slot view so the top line has a visible
+    // margin; page 0 put the glyph tops on the first row, which the panel clips.
+    ssdDrawText(0, 1, l1, false);
+    ssdDrawText(0, 3, l2, false);
 }
 
 static void paintSlotView(const char* line, uint8_t channel, uint8_t contrastPct) {
@@ -396,6 +396,11 @@ bool displayIsConnected() {
     return gConnected;
 }
 
+void displayPrintPresence() {
+    Serial.print(F("Display: "));
+    Serial.println(gConnected ? F("present") : F("absent"));
+}
+
 void displayService(uint32_t nowMs) {
     if (!gConnected) {
         return;
@@ -463,8 +468,6 @@ void displayService(uint32_t nowMs) {
 
 void displayPrintBootDebug() {
     if (DEBUG_MODE) {
-        Serial.print(F("DISPLAY_PRESENT     "));
-        Serial.println(DISPLAY_PRESENT ? F("ON ") : F("OFF"));
         Serial.print(F("display connected   "));
         Serial.println(gConnected ? F("YES") : F("NO "));
         if (DEBUG_DIGITAL) {
@@ -477,19 +480,3 @@ void displayPrintBootDebug() {
         }
     }
 }
-
-#else // !DISPLAY_PRESENT
-
-void displayBegin() {}
-bool displayIsConnected() {
-    return false;
-}
-void displayService(uint32_t) {}
-void displayPrintBootDebug() {
-    if (DEBUG_MODE) {
-        Serial.println(F("DISPLAY_PRESENT     OFF"));
-        Serial.println(F("display connected   NO "));
-    }
-}
-
-#endif

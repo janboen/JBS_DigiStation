@@ -91,6 +91,7 @@ void setup() {
     setupDigitalOutput();
     printCuTxModeStatus();
     displayBegin();
+    displayPrintPresence();
     if (DEBUG_MODE) {
         printDebugConfig();
         displayPrintBootDebug();

@@ -39,7 +39,17 @@ const int inputDeltaSteps = 10;
 #define PKT_CONNECT_REJECT  0xA5
 #define PKT_HEARTBEAT    0xB1
 
-RF24 nrf(PIN_CE, PIN_CSN);
+// NRF24 SPI clock. On this LGT8F328P board the radio is not detected when the
+// core runs at 32 MHz (F_CPU > 16 MHz), at either 1 MHz or 4 MHz SPI. 32 MHz
+// is therefore not usable; select Clock Divider = 2 (16 MHz). The supported
+// 16 MHz path keeps the RF24 default (~8 MHz).
+#if F_CPU > 16000000UL
+static const uint32_t NRF_SPI_SPEED = 4000000UL;  // 32 MHz path: radio not detected, see note
+#else
+static const uint32_t NRF_SPI_SPEED = RF24_SPI_SPEED;
+#endif
+
+RF24 nrf(PIN_CE, PIN_CSN, NRF_SPI_SPEED);
 bool gNrfHardwarePresent = false;
 bool gNrfBootPresent = false;
 bool gNrfCommsError = false;

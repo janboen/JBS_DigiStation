@@ -19,10 +19,10 @@
 // JBS_CFG_DEBUG_MODE = master (false disables all test paths; sub-flags ignored).
 // =============================================================================
 
-#define JBS_CFG_DEBUG_MODE            true
-#define JBS_CFG_DEBUG_DIGITAL         true
+#define JBS_CFG_DEBUG_MODE            false
+#define JBS_CFG_DEBUG_DIGITAL         false
 #define JBS_CFG_DEBUG_SPI_MONITOR     false
-#define JBS_CFG_DEBUG_NRF             true
+#define JBS_CFG_DEBUG_NRF             false
 #define JBS_CFG_DEBUG_BUTTON          false
 #define JBS_CFG_HIDE_NRF_IN_DEBUG     false
 

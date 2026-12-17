@@ -7,6 +7,6 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-#define JBS_FIRMWARE_STAMP "v2 260718 0004"
+#define JBS_FIRMWARE_STAMP "v2 261130 003"
 
 #endif

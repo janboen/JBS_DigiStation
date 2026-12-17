@@ -11,6 +11,7 @@
 #include "jbs_helpers.h"
 #include "jbs_config.h"
 #include "jbs_debug_config.h"
+#include "jbs_display.h"
 
 extern int nrfSpeed[6];
 extern void digitalResetCuOutputs();
@@ -66,8 +67,8 @@ void printDebugConfig() {
         Serial.println();
     }
     Serial.println(F("txDataMode           bitmap (ISR=lookup)"));
-    Serial.print(F("DISPLAY_PRESENT     "));
-    Serial.println(DISPLAY_PRESENT ? F("ON ") : F("OFF"));
+    Serial.print(F("display connected   "));
+    Serial.println(displayIsConnected() ? F("YES") : F("NO "));
     Serial.println(F("--------------------"));
 }
 
